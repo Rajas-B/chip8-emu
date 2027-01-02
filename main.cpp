@@ -31,10 +31,9 @@ const static SDL_Keycode KEYMAP[CHIP8_KEY_COUNT] = {
     SDLK_V  // F
 };
 
-const static Quirks chip8     {1, 1, 1, 1, 1, 0};
-const static Quirks superchip {0, 0, 0, 1, 0, 1};
-const static Quirks xochip    {0, 1, 0, 0, 1, 0};
-
+using quirk_presets::chip8;
+using quirk_presets::superchip;
+using quirk_presets::xochip;
 
 // read rom
 uint8_t* read_rom(char* path_to_rom, size_t& size_of_rom) {

@@ -63,12 +63,13 @@ void CHIP8::reset() {
     draw_flag = false;
     vblank_ready = true;
     waiting_key = -1; // only needed if you use the release-wait FX0A below
+    key_reads = 0;
 
     memset(memory, 0, sizeof(memory));
     memset(display, 0, sizeof(display));
     memset(V, 0, sizeof(V));
     memset(stack, 0, sizeof(stack)); // 32 bytes, not 16
-    memset(keys, 0, sizeof(keys));   // eliminates phantom startup keypresses
+    memset(keys, 0, sizeof(keys));   // set to 0, keys filled with garbage value messes up the emulator
 
     load_font(); // reload font after zeroing memory
 }
@@ -90,6 +91,12 @@ void CHIP8::tick_timers() {
 
 bool CHIP8::is_sound_active() {
     return (sound_timer > 0);
+}
+
+uint16_t CHIP8::take_key_reads() {
+    const uint16_t reads = key_reads;
+    key_reads = 0;
+    return reads;
 }
 
 void CHIP8::cycle() {
@@ -268,11 +275,13 @@ void CHIP8::cycle() {
             {
                 case 0x009E:
                     //skip next instruction if key at x is pressed
+                    key_reads |= static_cast<uint16_t>(1u << (V[x] & 0x0F));
                     if (keys[V[x] & 0x0F])
                         PC += 2;
                     break;
                 case 0x00A1:
                     //skip next instruction if key at x is not pressed
+                    key_reads |= static_cast<uint16_t>(1u << (V[x] & 0x0F));
                     if (!keys[V[x] & 0x0F])
                         PC += 2;
                     break;
@@ -286,6 +295,7 @@ void CHIP8::cycle() {
                     V[x] = delay_timer;
                     break;
                 case 0x000A:{
+                    key_reads = 0xFFFF;
                     if (waiting_key != -1) {
                         if (keys[waiting_key] == 0) {
                             V[x] = static_cast<uint8_t>(waiting_key);

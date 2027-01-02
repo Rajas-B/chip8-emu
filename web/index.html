@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="A CHIP-8 emulator written in C++ and running in the browser with WebAssembly.">
+  <title>CHIP-8 Emulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%23000'/%3E%3Cpath fill='%23fff' d='M1 1h6v2H1zM3 4h2v3H3z'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/VT323-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <span class="topbar-side">[ CHIP-8 ]</span>
+      <h1 class="topbar-title">[ WebAssembly Emulator ]</h1>
+      <span class="topbar-side">[ C++ ]</span>
+    </header>
+
+    <nav class="toolbar" aria-label="Emulator controls">
+      <span class="bracket select-wrap game-wrap">
+        <select id="game" aria-label="Game"></select>
+      </span>
+      <span class="bracket select-wrap">
+        <select id="variant" aria-label="Emulation mode">
+          <option value="0">CHIP-8</option>
+          <option value="1">S-CHIP</option>
+          <option value="2">XO-CHIP</option>
+        </select>
+      </span>
+      <span class="bracket select-wrap">
+        <select id="speed" aria-label="Emulation speed (instructions per second)"></select>
+      </span>
+      <button id="open" class="bracket" type="button" aria-label="Open a ROM file">Open</button>
+      <button id="restart" class="bracket" type="button">Reset</button>
+      <button id="mute" class="bracket" type="button" aria-pressed="false" aria-label="Mute sound">Snd:On</button>
+      <input id="file" type="file" accept=".ch8,.c8,.rom,.bin" hidden>
+    </nav>
+
+    <section class="screen-area">
+      <div class="window">
+        <h2 id="screen-title" class="window-title">Display</h2>
+        <canvas id="screen" width="64" height="32" aria-label="CHIP-8 display"></canvas>
+        <p id="status" class="status" role="status">Loading&hellip;</p>
+      </div>
+    </section>
+
+    <section class="keypad-area">
+      <div id="keypad" class="keypad" role="group" aria-label="CHIP-8 keypad"></div>
+    </section>
+
+    <footer class="statusbar">
+      <span class="hint-keyboard">Keys: 1234 QWER ASDF ZXCV</span>
+      <span class="hint-touch">Tap the keypad to play</span>
+      <a href="https://github.com/Rajas-B/chip8-emu" target="_blank" rel="noopener">[ Source ]</a>
+    </footer>
+  </main>
+</body>
+</html>

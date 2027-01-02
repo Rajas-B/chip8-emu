@@ -1,0 +1,364 @@
+@font-face {
+  font-family: "VT323";
+  src: url("fonts/VT323-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --white: #ffffff;
+  --grey-light: #c0c0c0;
+  --grey: #7a7a7a;
+  --grey-dark: #3c3c3c;
+  /* 2x2 checkerboard, like the dithered shading on old BIOS and DOS setup screens. */
+  --dither: repeating-conic-gradient(#5e5e5e 0 25%, #000 0 50%) 0 0 / 4px 4px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  color: var(--white);
+  font-family: "VT323", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* Only <html> gets the background; a body background would paint over the windows' dithered shadows. */
+html {
+  background: #000;
+}
+
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+  font: inherit;
+}
+
+/* Portrait: everything stacked, keypad takes the remaining height. */
+.app {
+  height: 100vh;
+  height: 100dvh;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "topbar" "toolbar" "screen" "keypad" "status";
+}
+
+/* ---------- Top bar and status bar ---------- */
+
+.topbar,
+.statusbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.topbar {
+  grid-area: topbar;
+}
+
+.statusbar {
+  grid-area: status;
+  color: var(--grey-light);
+}
+
+.statusbar a {
+  color: var(--white);
+  text-decoration: none;
+}
+
+.statusbar a:hover,
+.statusbar a:focus-visible {
+  background: var(--white);
+  color: #000;
+  outline: none;
+}
+
+.hint-touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .hint-keyboard {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+}
+
+/* ---------- Toolbar: [ bracketed ] menu items that invert when selected ---------- */
+
+.toolbar {
+  grid-area: toolbar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  border-top: 1px solid var(--grey-dark);
+  border-bottom: 1px solid var(--grey-dark);
+  padding: 6px 0;
+}
+
+.bracket {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bracket::before {
+  content: "[";
+  padding-right: 0.25em;
+}
+
+.bracket::after {
+  content: "]";
+  padding-left: 0.25em;
+}
+
+.bracket:hover,
+.bracket:active,
+.bracket:focus-visible,
+.bracket:focus-within {
+  background: var(--white);
+  color: #000;
+  outline: none;
+}
+
+.select-wrap select {
+  appearance: none;
+  min-width: 0;
+  padding: 0 1em 0 0;
+  border: 0;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 4'%3E%3Cpath fill='%23808080' d='M0 0h6L3 4z'/%3E%3C/svg%3E")
+    right center / 0.5em 0.35em no-repeat;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.select-wrap select:focus {
+  outline: none;
+}
+
+.select-wrap option {
+  background: #000;
+  color: var(--white);
+}
+
+.game-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.game-wrap select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Screen window: double-line frame with a dithered drop shadow ---------- */
+
+.screen-area {
+  grid-area: screen;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  padding: 0 10px 10px 0;
+}
+
+.window {
+  position: relative;
+  width: 100%;
+  padding: 16px 10px 10px;
+  border: 4px double var(--grey-light);
+  background: #000;
+}
+
+.window::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  transform: translate(10px, 10px);
+  background: var(--dither);
+}
+
+.window-title {
+  position: absolute;
+  top: -0.62em;
+  left: 50%;
+  max-width: 80%;
+  transform: translateX(-50%);
+  padding: 0 0.5em;
+  background: #000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#screen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  background: #000;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* A small BIOS-style dialog over the screen for loading and error messages. */
+.status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: 90%;
+  transform: translate(-50%, -50%);
+  padding: 0.3em 1em;
+  border: 4px double var(--grey-light);
+  background: #000;
+  text-align: center;
+}
+
+.status[hidden] {
+  display: none;
+}
+
+/* ---------- Keypad ---------- */
+
+.keypad-area {
+  grid-area: keypad;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.keypad {
+  --size: min(100cqw - 8px, 100cqh - 8px, 440px);
+  --shift: calc(var(--size) * 0.018);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: calc(var(--size) * 0.05);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Raised key with a hard grey shadow; pressing it sinks into the shadow and inverts. */
+.key {
+  position: relative;
+  padding: 0;
+  border: 2px solid var(--grey-light);
+  border-radius: 0;
+  background: #000;
+  color: var(--white);
+  font: inherit;
+  font-size: calc(var(--size) * 0.14);
+  line-height: 1;
+  box-shadow: var(--shift) var(--shift) 0 var(--grey);
+  transition: transform 40ms, box-shadow 40ms;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.key.pressed {
+  transform: translate(var(--shift), var(--shift));
+  background: var(--white);
+  color: #000;
+  box-shadow: 0 0 0 var(--grey);
+}
+
+/* Keyboard shortcut in the corner; hidden on touch-only devices. */
+.key .hint {
+  position: absolute;
+  right: 8%;
+  bottom: 6%;
+  font-size: 0.42em;
+  color: var(--grey);
+}
+
+.key.pressed .hint {
+  color: var(--grey-dark);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .key .hint {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-side {
+    display: none;
+  }
+
+  .topbar {
+    justify-content: center;
+  }
+
+  .toolbar {
+    gap: 4px 8px;
+  }
+
+  .bracket {
+    font-size: 1rem;
+  }
+}
+
+/* Landscape (phones on their side and desktops): screen left, keypad right. */
+@media (orientation: landscape) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "topbar topbar"
+      "toolbar toolbar"
+      "screen keypad"
+      "status status";
+  }
+
+  .screen-area {
+    container-type: size;
+  }
+
+  /* 28px of horizontal and 34px of vertical frame around the 2:1 canvas; 10px for the shadow. */
+  .window {
+    width: min(100cqw - 10px, (100cqh - 44px) * 2 + 28px);
+  }
+}

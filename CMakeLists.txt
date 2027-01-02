@@ -6,6 +6,34 @@ add_library(chip8_lib
 )
 target_compile_features(chip8_lib PUBLIC cxx_std_17)
 
+if(EMSCRIPTEN)
+    # Browser build: emcmake cmake -S . -B build-web && cmake --build build-web
+    add_executable(chip8-web
+        web/chip8_wasm.cpp
+    )
+    target_link_libraries(chip8-web PRIVATE chip8_lib)
+    target_link_options(chip8-web PRIVATE
+        "-sMODULARIZE=1"
+        "-sEXPORT_ES6=1"
+        "-sEXPORT_NAME=createChip8"
+        "-sENVIRONMENT=web,node"
+        "-sEXPORTED_RUNTIME_METHODS=HEAPU8"
+        "-sFILESYSTEM=0"
+    )
+
+    # Copy the page and ROMs next to chip8-web.js/.wasm so the build folder is the whole website.
+    # configure_file re-copies automatically when a source file changes.
+    foreach(site_file index.html style.css app.js fonts/VT323-Regular.woff2 fonts/OFL.txt)
+        configure_file(web/${site_file} ${site_file} COPYONLY)
+    endforeach()
+    file(GLOB rom_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/roms/*.ch8")
+    foreach(rom_file ${rom_files})
+        get_filename_component(rom_name ${rom_file} NAME)
+        configure_file(${rom_file} roms/${rom_name} COPYONLY)
+    endforeach()
+    return()
+endif()
+
 find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
 
 add_executable(chip8-emu

@@ -46,6 +46,12 @@ struct Quirks {
     bool jump_uses_vx = false; // BNNN uses Vx instead of V0 (true = SCHIP)
 };
 
+namespace quirk_presets {
+    inline constexpr Quirks chip8     {1, 1, 1, 1, 1, 0};
+    inline constexpr Quirks superchip {0, 0, 0, 1, 0, 1};
+    inline constexpr Quirks xochip    {0, 1, 0, 0, 1, 0};
+}
+
 class CHIP8 {
 private:
     uint8_t memory[CHIP8_MEMORY_SIZE];
@@ -55,6 +61,7 @@ private:
     uint16_t stack[STACK_DEPTH];
     uint8_t stack_pointer, delay_timer, sound_timer;
     int8_t waiting_key;
+    uint16_t key_reads = 0; // bit k set when the program checked key k (EX9E, EXA1, FX0A)
     Quirks quirks;
     void clear();
     void draw(uint16_t instruction, uint8_t x, uint8_t y);
@@ -79,6 +86,9 @@ public:
 
     void tick_timers();
     bool is_sound_active();
+
+    // Returns which keys the program has checked since the last call, then clears the set.
+    uint16_t take_key_reads();
 
     void cycle();
 };
