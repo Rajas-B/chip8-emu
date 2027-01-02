@@ -21,15 +21,15 @@ if(EMSCRIPTEN)
         "-sFILESYSTEM=0"
     )
 
-    # Copy the page and ROMs next to chip8-web.js/.wasm so the build folder is the whole website.
+    # Copy the page and games next to chip8-web.js/.wasm so the build folder is the whole website.
     # configure_file re-copies automatically when a source file changes.
     foreach(site_file index.html style.css app.js fonts/VT323-Regular.woff2 fonts/OFL.txt)
         configure_file(web/${site_file} ${site_file} COPYONLY)
     endforeach()
-    file(GLOB rom_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/roms/*.ch8")
-    foreach(rom_file ${rom_files})
-        get_filename_component(rom_name ${rom_file} NAME)
-        configure_file(${rom_file} roms/${rom_name} COPYONLY)
+    file(GLOB game_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/games/*.ch8")
+    foreach(game_file ${game_files})
+        get_filename_component(game_name ${game_file} NAME)
+        configure_file(${game_file} games/${game_name} COPYONLY)
     endforeach()
     return()
 endif()

@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p site
           cd build-web
-          cp -r index.html style.css app.js chip8-web.js chip8-web.wasm fonts roms ../site/
+          cp -r index.html style.css app.js chip8-web.js chip8-web.wasm fonts games ../site/
 
       - uses: actions/configure-pages@v6
 

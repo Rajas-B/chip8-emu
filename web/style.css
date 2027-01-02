@@ -83,6 +83,13 @@ p {
   color: var(--grey-light);
 }
 
+.hint-keyboard,
+.hint-touch {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .statusbar a {
   color: var(--white);
   text-decoration: none;
@@ -315,6 +322,32 @@ p {
 
 .key.pressed .hint {
   color: var(--grey-dark);
+}
+
+/* What the key does in the current game, e.g. "Up". */
+.key .label {
+  position: absolute;
+  left: 8%;
+  top: 6%;
+  font-size: 0.34em;
+  color: var(--grey-light);
+}
+
+.key.pressed .label {
+  color: #000;
+}
+
+/* Keys the current game doesn't use. */
+.key.unused {
+  border-color: var(--grey-dark);
+  color: var(--grey);
+  box-shadow: var(--shift) var(--shift) 0 var(--grey-dark);
+}
+
+.key.unused.pressed {
+  background: var(--grey);
+  color: #000;
+  box-shadow: 0 0 0 var(--grey-dark);
 }
 
 @media (hover: none) and (pointer: coarse) {

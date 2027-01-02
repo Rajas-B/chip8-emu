@@ -1,12 +1,18 @@
 import createChip8 from './chip8-web.js';
 
-// Placeholder list: the real games are chosen in a later step.
-// variant: 0 = CHIP-8, 1 = SUPER-CHIP, 2 = XO-CHIP.
-// speed: instructions per 60 Hz frame. Games were written for different speeds, so each one sets its own.
+// Games from John Earnest's CHIP-8 Archive (CC0); see web/games/CREDITS.md.
+// variant: 0 = CHIP-8, 1 = SUPER-CHIP, 2 = XO-CHIP. These games were written in Octo, whose default
+// behaviour matches the XO-CHIP quirk preset.
+// speed: instructions per 60 Hz frame, taken from each game's archive entry.
+// controls: CHIP-8 key -> label shown on the keypad.
+const MOVE_KEYS = { 0x5: 'Up', 0x7: 'Left', 0x8: 'Down', 0x9: 'Right' };
 const GAMES = [
-  { name: 'IBM logo', file: 'roms/2-ibm-logo.ch8', variant: 0, speed: 10 },
-  { name: 'Keypad test', file: 'roms/6-keypad.ch8', variant: 0, speed: 200 },
-  { name: 'Beep test', file: 'roms/7-beep.ch8', variant: 0, speed: 10 },
+  { name: 'Br8kout', file: 'games/br8kout.ch8', variant: 2, speed: 7, controls: { 0x7: 'Left', 0x9: 'Right' } },
+  { name: 'Snek', file: 'games/snek.ch8', variant: 2, speed: 1000, controls: MOVE_KEYS },
+  { name: 'Super Pong', file: 'games/superpong.ch8', variant: 2, speed: 30, controls: { ...MOVE_KEYS, 0x6: 'Reset' } },
+  { name: 'Slippery Slope', file: 'games/slipperyslope.ch8', variant: 2, speed: 30, controls: { ...MOVE_KEYS, 0x6: 'Reset' } },
+  { name: 'Flight Runner', file: 'games/flightrunner.ch8', variant: 2, speed: 15, controls: MOVE_KEYS },
+  { name: 'Cave Explorer', file: 'games/caveexplorer.ch8', variant: 2, speed: 20, controls: { ...MOVE_KEYS, 0x6: 'Grab', 0x4: 'Retry' } },
 ];
 
 const TIMER_HZ = 60;
@@ -27,6 +33,9 @@ const KEYBOARD_MAP = {
   KeyA: 0x7, KeyS: 0x8, KeyD: 0x9, KeyF: 0xe,
   KeyZ: 0xa, KeyX: 0x0, KeyC: 0xb, KeyV: 0xf,
 };
+// Keyboard key shown for each CHIP-8 key, e.g. 0x5 -> 'W'.
+const KEYBOARD_HINT = {};
+for (const [code, key] of Object.entries(KEYBOARD_MAP)) KEYBOARD_HINT[key] = code.replace(/^(Digit|Key)/, '');
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('screen');
@@ -38,6 +47,10 @@ const keypadEl = $('keypad');
 const fileInput = $('file');
 const muteButton = $('mute');
 const screenTitle = $('screen-title');
+const keyboardHint = $('hint-keyboard');
+const touchHint = $('hint-touch');
+const DEFAULT_KEYBOARD_HINT = keyboardHint.textContent;
+const DEFAULT_TOUCH_HINT = touchHint.textContent;
 
 const ctx = canvas.getContext('2d');
 const image = ctx.createImageData(canvas.width, canvas.height);
@@ -178,11 +191,6 @@ function movePointer(pointerId, key) {
 }
 
 function buildKeypad() {
-  const hintByKey = {};
-  for (const [code, key] of Object.entries(KEYBOARD_MAP)) {
-    hintByKey[key] = code.replace(/^(Digit|Key)/, '');
-  }
-
   for (const key of KEYPAD_LAYOUT) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -190,7 +198,8 @@ function buildKeypad() {
     button.tabIndex = -1;
     button.dataset.key = key;
     button.setAttribute('aria-label', `Key ${key.toString(16).toUpperCase()}`);
-    button.innerHTML = `${key.toString(16).toUpperCase()}<span class="hint" aria-hidden="true">${hintByKey[key]}</span>`;
+    button.innerHTML = `<span class="label" aria-hidden="true"></span>${key.toString(16).toUpperCase()}`
+      + `<span class="hint" aria-hidden="true">${KEYBOARD_HINT[key]}</span>`;
     keyButtons[key] = button;
     keypadEl.append(button);
   }
@@ -243,6 +252,25 @@ function setSpeed(speed) {
   speedSelect.value = String(speed);
 }
 
+// games in game catalog have highlighted keys (constants), other games show all keys plainlu
+function showControls(controls) {
+  keyButtons.forEach((button, key) => {
+    const label = controls ? controls[key] : undefined;
+    button.querySelector('.label').textContent = label || '';
+    button.classList.toggle('unused', Boolean(controls) && !label);
+  });
+  if (controls) {
+    // Movement keys (W A S D) first, then the rest.
+    const isMove = (key) => key in MOVE_KEYS;
+    const keys = Object.keys(controls).map(Number).sort((a, b) => (isMove(b) - isMove(a)) || a - b);
+    keyboardHint.textContent = keys.map((key) => `${KEYBOARD_HINT[key]}:${controls[key]}`).join(' ');
+    touchHint.textContent = 'Tap the labelled keys';
+  } else {
+    keyboardHint.textContent = DEFAULT_KEYBOARD_HINT;
+    touchHint.textContent = DEFAULT_TOUCH_HINT;
+  }
+}
+
 function startRom(bytes, variant, title, speed) {
   if (bytes.length > chip8._chip8_rom_capacity()) {
     showStatus('That ROM is too large for CHIP-8 memory.');
@@ -278,6 +306,7 @@ async function loadGame(index) {
     const response = await fetch(game.file);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     startRom(new Uint8Array(await response.arrayBuffer()), game.variant, game.name, game.speed);
+    showControls(game.controls);
   } catch (error) {
     console.error(error);
     showStatus(`Could not download ${game.name}.`);
@@ -356,6 +385,7 @@ function setupControls() {
     const customOption = gameSelect.querySelector('option[value=""]');
     customOption.textContent = file.name;
     gameSelect.value = '';
+    showControls(null);
     startRom(new Uint8Array(await file.arrayBuffer()), Number(variantSelect.value), file.name);
   });
 
